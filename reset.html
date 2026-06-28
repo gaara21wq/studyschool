@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Definir Palavra-passe — Sistema de Gestão Escolar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#1f3a2e;--bg-panel:#193127;--bg-panel-2:#152a21;--rule:rgba(244,241,230,.09);--chalk:#f4f1e6;--chalk-dim:#cdd0c3;--yellow:#e8b339;--red:#c9534e;--green-soft:#7fae8a;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:radial-gradient(ellipse at 20% -10%,rgba(255,255,255,.05),transparent 40%),var(--bg);color:var(--chalk);font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+  .wrap{max-width:420px;width:100%;padding:20px;}
+  .brand{text-align:center;margin-bottom:28px;}
+  .brand h1{font-family:'Caveat',cursive;font-weight:700;font-size:36px;margin:0 0 2px;color:var(--yellow);text-shadow:0 0 18px rgba(232,179,57,.25);}
+  .brand p{color:var(--chalk-dim);font-size:13px;margin:0;}
+  .card{background:var(--bg-panel);border:1px solid var(--rule);border-radius:14px;padding:32px 28px;}
+  .card h2{font-family:'Caveat',cursive;font-size:26px;color:var(--chalk);margin:0 0 6px;}
+  .card .sub{color:var(--chalk-dim);font-size:13px;margin:0 0 24px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:11.5px;color:var(--chalk-dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;}
+  .field input{width:100%;background:var(--bg-panel-2);border:1px solid var(--rule);color:var(--chalk);padding:10px 12px;border-radius:8px;font-family:'Inter',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+  .field input:focus{border-color:var(--yellow);}
+  .strength{height:3px;border-radius:3px;margin-top:6px;background:var(--bg-panel-2);overflow:hidden;}
+  .strength-bar{height:100%;border-radius:3px;width:0%;transition:width .3s,background .3s;}
+  .strength-label{font-size:11px;color:var(--chalk-dim);margin-top:4px;}
+  .btn{width:100%;background:var(--yellow);color:#1f1500;border:none;border-radius:8px;padding:12px;font-weight:700;font-size:15px;cursor:pointer;font-family:'Inter',sans-serif;margin-top:8px;transition:filter .2s;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .msg{font-size:13px;margin-top:12px;min-height:18px;text-align:center;}
+  .msg.error{color:var(--red);}
+  .msg.success{color:var(--green-soft);}
+  .success-card{text-align:center;display:none;}
+  .success-card .icon{font-size:48px;margin-bottom:12px;}
+  .success-card h2{font-family:'Caveat',cursive;font-size:28px;color:var(--yellow);margin:0 0 8px;}
+  .success-card p{color:var(--chalk-dim);font-size:14px;margin:0 0 24px;}
+  .btn-secondary{width:100%;background:none;border:1px solid var(--yellow);color:var(--yellow);border-radius:8px;padding:12px;font-weight:600;font-size:14px;cursor:pointer;font-family:'Inter',sans-serif;transition:background .2s;}
+  .btn-secondary:hover{background:rgba(232,179,57,.1);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>Sistema de Gestão Escolar</h1>
+    <p>Define a tua palavra-passe para aceder às tuas notas</p>
+  </div>
+
+  <div class="card" id="formCard">
+    <h2>Bem-vindo!</h2>
+    <p class="sub">Escolhe uma palavra-passe para a tua conta.</p>
+
+    <div class="field">
+      <label>Nova palavra-passe</label>
+      <input type="password" id="pass1" placeholder="Mínimo 6 caracteres" oninput="checkStrength()">
+      <div class="strength"><div class="strength-bar" id="strengthBar"></div></div>
+      <div class="strength-label" id="strengthLabel"></div>
+    </div>
+
+    <div class="field">
+      <label>Confirmar palavra-passe</label>
+      <input type="password" id="pass2" placeholder="Repete a palavra-passe">
+    </div>
+
+    <button class="btn" id="submitBtn" onclick="definePassword()">Definir palavra-passe</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card success-card" id="successCard">
+    <div class="icon">✅</div>
+    <h2>Palavra-passe definida!</h2>
+    <p>A tua conta está pronta. Clica no botão abaixo para entrares no sistema e consultares as tuas notas.</p>
+    <button class="btn-secondary" onclick="window.location.href='/'">Entrar no sistema</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+var sb = window.supabase.createClient(
+  'https://egawaycequwcejwranad.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVnYXdheWNlcXV3Y2Vqd3JhbmFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4NzI5MDYsImV4cCI6MjA5NzQ0ODkwNn0.o1SFg5GOwlyVsSqnw-tq5Nq6q5NxPXjV5BSKmN5FxJc'
+);
+
+// O Supabase coloca o token na hash da URL (#access_token=...&type=invite)
+// O SDK deteta automaticamente e cria uma sessão
+window.onload = function() {
+  var hash = window.location.hash;
+  // O Supabase pode enviar o token como #access_token=... ou como token hash direto com &type=invite
+  var hasToken = hash.includes('access_token') || (hash.length > 10 && hash.includes('type=invite'));
+  if (!hasToken) {
+    document.getElementById('msg').textContent = 'Link inválido ou expirado. Pede ao administrador que te envie um novo convite.';
+    document.getElementById('msg').className = 'msg error';
+    document.getElementById('submitBtn').disabled = true;
+    return;
+  }
+
+  // Se vier como token hash (novo formato do Supabase), troca manualmente para access_token
+  if (!hash.includes('access_token') && hash.includes('type=invite')) {
+    var token = hash.replace('#', '').split('&')[0];
+    // Pede ao Supabase para trocar o token hash por sessão
+    var params = new URLSearchParams(hash.replace('#', ''));
+    var tokenHash = params.get('token_hash') || hash.replace('#','').split('&')[0];
+    sb.auth.verifyOtp({ token_hash: tokenHash, type: 'invite' }).then(function(res) {
+      if (res.error) {
+        document.getElementById('msg').textContent = 'Link inválido ou expirado. Pede ao administrador que te envie um novo convite.';
+        document.getElementById('msg').className = 'msg error';
+        document.getElementById('submitBtn').disabled = true;
+      }
+    });
+  }
+};
+
+function checkStrength() {
+  var pass = document.getElementById('pass1').value;
+  var bar = document.getElementById('strengthBar');
+  var label = document.getElementById('strengthLabel');
+  var score = 0;
+  if (pass.length >= 6) score++;
+  if (pass.length >= 10) score++;
+  if (/[A-Z]/.test(pass)) score++;
+  if (/[0-9]/.test(pass)) score++;
+  if (/[^A-Za-z0-9]/.test(pass)) score++;
+
+  var colors = ['#c9534e','#e8b339','#e8b339','#7fae8a','#7fae8a'];
+  var labels = ['','Fraca','Razoável','Boa','Forte'];
+  var widths = ['0%','25%','50%','75%','100%'];
+
+  bar.style.width = widths[score] || '0%';
+  bar.style.background = colors[score] || 'transparent';
+  label.textContent = pass.length > 0 ? (labels[score] || '') : '';
+}
+
+function definePassword() {
+  var pass1 = document.getElementById('pass1').value;
+  var pass2 = document.getElementById('pass2').value;
+  var btn   = document.getElementById('submitBtn');
+  var msg   = document.getElementById('msg');
+
+  msg.textContent = '';
+  msg.className = 'msg';
+
+  if (pass1.length < 6) {
+    msg.textContent = 'A palavra-passe tem de ter pelo menos 6 caracteres.';
+    msg.className = 'msg error';
+    return;
+  }
+  if (pass1 !== pass2) {
+    msg.textContent = 'As palavras-passe não coincidem.';
+    msg.className = 'msg error';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'A guardar...';
+
+  sb.auth.updateUser({ password: pass1 }).then(function(res) {
+    if (res.error) {
+      if (res.error.message.includes('weak') || res.error.message.includes('password')) {
+        msg.textContent = 'A palavra-passe é demasiado fraca. Usa pelo menos 6 caracteres.';
+      } else {
+        msg.textContent = 'Não foi possível definir a palavra-passe. Tenta novamente.';
+      }
+      msg.className = 'msg error';
+      btn.disabled = false;
+      btn.textContent = 'Definir palavra-passe';
+      return;
+    }
+    // Sucesso
+    document.getElementById('formCard').style.display = 'none';
+    document.getElementById('successCard').style.display = 'block';
+  });
+}
+</script>
+</body>
+</html>
